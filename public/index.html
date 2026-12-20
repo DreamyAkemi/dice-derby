@@ -42,7 +42,7 @@ canvas#cv{display:block;width:100%;border-radius:17px}
 .cap.go{animation:capin .35s cubic-bezier(.3,1.7,.6,1)}
 @keyframes capin{0%{transform:translateX(-50%) scale(.5);opacity:0}100%{transform:translateX(-50%);opacity:1}}
 @media(max-width:640px){.cap{top:64px;font-size:14px;padding:3px 12px}}
-#hudE{background:var(--ec,#fff)}
+#hudE{background:var(--ec,#fff)}#hudE small{font:800 13px Nunito,sans-serif}
 .reveal{position:absolute;top:8px;left:8px;right:8px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;pointer-events:none}
 .chip{background:linear-gradient(#fff,#fff1d4);border:3px solid var(--ink);border-top:9px solid var(--c);border-radius:12px;padding:3px 8px;box-shadow:0 3px 0 var(--ink);display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:6px;align-items:center;animation:pop .4s cubic-bezier(.3,1.7,.6,1) both}
 .chip b{font:400 15px 'Lilita One',sans-serif;line-height:1.2}
@@ -268,7 +268,7 @@ canvas#cv{width:100%;height:100%}
  body.sheetdown .tray .th{cursor:pointer}
  body.sheetdown.peek .tray{transform:none}
  .mini{bottom:44px;font-size:12px;min-width:130px}
- .hud span{font-size:13px;padding:0 10px}
+ .hud span{font-size:13px;padding:0 10px}#hudE small{font-size:11px}
  .coach{grid-template-columns:26px minmax(0,1fr) auto;gap:8px}
  .coach svg{width:24px;height:24px}
  .coach p{font-size:13px}
@@ -387,11 +387,11 @@ const THEMES=[
  {n:'Frosty Peak',shape:'zig',tree:'pine',g1:'#e3f1f8',g2:'#eef7fb',t:['#2a6e57','#3b8f6c','#ffffff'],fl:['#9fd0e8','#ffffff','#b9dff0']},
  {n:'Palm Beach',shape:'coast',tree:'palm',g1:'#f3d98f',g2:'#f7e2a3',t:['#2f9a3e','#46b64f','#8ee07a'],fl:['#ff8fc8','#3ec6ff','#fff']}];
 const EVENTS={
- rain:{n:'Rain',d:'Rerolls are 8% riskier.',c:'#3ec6ff'},
- wind:{n:'Tailwind',d:'Everyone drives +2.',c:'#ffffff'},
- gold:{n:'Golden Die',d:'Whoever rolls the highest single die gets +4.',c:'#ffcf2e'},
- frenzy:{n:'Item Frenzy',d:'Empty-handed cars get an item every round.',c:'#ff4fae'},
- turbo:{n:'Turbo Lap',d:'All moves +3.',c:'#ff8a3d'}};
+ rain:{n:'Rain',s:'rerolls 8% riskier',d:'Rerolls are 8% riskier.',c:'#3ec6ff'},
+ wind:{n:'Tailwind',s:'+2 for everyone',d:'Everyone drives +2.',c:'#ffffff'},
+ gold:{n:'Golden Die',s:'best single die gets +4',d:'Whoever rolls the highest single die gets +4.',c:'#ffcf2e'},
+ frenzy:{n:'Item Frenzy',s:'free item if your slot is empty',d:'Cars with no item get a free one every round.',c:'#ff4fae'},
+ turbo:{n:'Turbo Lap',s:'+3 for everyone',d:'Everyone drives +3.',c:'#ff8a3d'}};
 const PTS4=[10,6,3,1],PTS8=[10,8,6,5,4,3,2,1],MAXD=8,ptsFor=n=>n<=4?PTS4:PTS8.slice(0,n),zeros=n=>Array(n).fill(0);
 const randEvent=prev=>{const k=Object.keys(EVENTS).filter(x=>x!=prev);return k[Math.floor(Math.random()*k.length)]};
 function risk(c,n){if(n<1)return 0;return .12*n+(S.ev=='rain'?.08:0)}
@@ -478,8 +478,8 @@ function botPlay(b){
 }
 
 function intro(k){const E=EVENTS[S.ev];
- if(k=='final'){showBanner('FINAL LAP!','#ff4fae');showBanner(E.n.toUpperCase()+'!',E.c);S.log.unshift('Final lap event: '+E.n)}
- else if(k=='start'){SND.countdown();showBanner(THEMES[S.cup-1].n.toUpperCase(),'#ffffff');showBanner(E.n.toUpperCase()+'!',E.c);S.log.unshift('Lap 1 event: '+E.n)}
+ if(k=='final'){showBanner('FINAL LAP!','#ff4fae');showBanner(E.n.toUpperCase()+'!',E.c);setTimeout(()=>setCap(`<b>Final lap: ${esc(E.n)}.</b> ${esc(E.d)}`,E.c),1600);S.log.unshift('Final lap event: '+E.n+'. '+E.d)}
+ else if(k=='start'){SND.countdown();showBanner(THEMES[S.cup-1].n.toUpperCase(),'#ffffff');showBanner(E.n.toUpperCase()+'!',E.c);setTimeout(()=>setCap(`<b>Lap 1: ${esc(E.n)}.</b> ${esc(E.d)}`,E.c),1600);S.log.unshift('Lap 1 event: '+E.n+'. '+E.d)}
  else showBanner('ROUND '+S.round,'#ffcf2e')}
 function startRound(){
  S.phase='roll';S.ui=null;S.uiDie=-1;S.rolling=0;S.done=0;
@@ -955,7 +955,7 @@ function renderAll(){
  $('stand').innerHTML=r.map((c,i)=>`<li><span class="rk">${i+1}</span><span class="n"><i style="background:${c.c}"></i>${esc(c.n)}${c.me?' (you)':''} <small>${c.bot?'Bot · ':''}${TYPES[c.type].n} · ${S.pts[S.cars.indexOf(c)]} pts</small></span><span class="ic">${c.item?ic(c.item):''}</span><span class="pb"><i style="width:${Math.min(100,c.pos/GOAL*100)}%;background:${c.c}"></i></span></li>`).join('');
  $('log').innerHTML=S.log.slice(0,30).map(l=>`<li${l[0]=='—'?' class="r"':''}>${esc(l)}</li>`).join('');
  $('hudR').textContent='Round '+S.round;
- const E=EVENTS[S.ev];$('hudE').textContent=E&&S.phase!='idle'?E.n:'';$('hudE').style.setProperty('--ec',E?E.c:'#fff');const nsp=NET.room&&running()?lobbyList().filter(p=>!S.cars.some(c=>c.pid===p.pid)).length:0;$('stH').textContent=`Standings · Race ${S.cup}/4${nsp?` · ${nsp} watching`:''}`;
+ const E=EVENTS[S.ev];$('hudE').innerHTML=E&&S.phase!='idle'?`${E.n}<small> · ${E.s}</small>`:'';$('hudE').title=E?E.d:'';$('hudE').style.setProperty('--ec',E?E.c:'#fff');const nsp=NET.room&&running()?lobbyList().filter(p=>!S.cars.some(c=>c.pid===p.pid)).length:0;$('stH').textContent=`Standings · Race ${S.cup}/4${nsp?` · ${nsp} watching`:''}`;
  $('hudL').textContent=`Lap ${Math.min(LAPS,Math.floor(Math.max(...S.cars.map(c=>c.pos))/LAP)+1)}/${LAPS}`;
 }
 function renderReveal(hit){
