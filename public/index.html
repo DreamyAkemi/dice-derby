@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Dice Rally</title>
+<title>Dice Derby</title>
 <meta name="claude:search" content="A cartoon browser racing game where up to eight mini buggies race around a top-down track and each round every driver throws five 3D dice in a physics dice tray to decide how far they move. Drag and fling the dice, keep the ones you like on the side rail, rethrow the rest for poker-style combos, and fire Mario Kart style items like shells, shields and lightning. A four-race cup with six buggy designs, track events and emotes. Similar to Pogo's Dice Derby mixed with Yahtzee and Mario Kart.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
@@ -207,7 +207,7 @@ header.top p{flex:1;font-size:14px;margin:0;min-width:0;white-space:nowrap;overf
 .hbtn>.btn{min-height:40px;font-size:15px;padding:0 12px}
 .emotes{display:flex;gap:6px;position:relative}
 .emotes button{min-height:40px;font-size:14px;padding:0 10px}
-#emoB{display:none}
+#emoB{display:inline-block}.emotes>button:not(#emoB){display:none}.emotes.open>button:not(#emoB){display:block}.emotes.open{position:absolute;right:10px;top:54px;z-index:25;flex-direction:column;background:var(--panel);border:3px solid var(--ink);border-radius:14px;padding:8px;box-shadow:0 6px 0 var(--ink)}.emotes.open #emoB{display:none}.emotes.open{min-width:150px}.emotes.open>button{width:100%}
 .rtag{font:400 15px 'Lilita One',sans-serif;background:#fff;border:3px solid var(--ink);border-radius:20px;padding:3px 12px;box-shadow:0 3px 0 var(--ink);white-space:nowrap}
 .rtag[hidden]{display:none}
 .rooms{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:10px;align-items:center;margin:4px 0 6px}
@@ -266,7 +266,7 @@ canvas#cv{width:100%;height:100%}
  .hbtn>.btn{min-height:38px;font-size:14px;padding:0 10px}
  #emoB{display:inline-block}
  .emotes>button:not(#emoB){display:none}
- .emotes.open>button{display:inline-block}
+ .emotes.open>button:not(#emoB){display:block}
  .emotes.open{position:absolute;right:10px;top:54px;z-index:25;flex-direction:column;background:var(--panel);border:3px solid var(--ink);border-radius:14px;padding:8px;box-shadow:0 6px 0 var(--ink)}
  .emotes.open #emoB{display:none}
  main.game{display:block;padding:8px;position:relative}
@@ -313,7 +313,7 @@ canvas#cv{width:100%;height:100%}
 }
 </style>
 <div id="app">
-<header class="top"><h1>Dice Rally</h1><p>Throw the dice, keep the good ones, push your luck. The buggies do the driving.</p>
+<header class="top"><h1>Dice Derby</h1><p>Throw the dice, keep the good ones, push your luck. The buggies do the driving.</p>
  <div class="hbtn"><span class="rtag" id="roomTag" hidden></span><div class="emotes" id="emotes"></div><button class="btn" id="infoB" aria-expanded="false" aria-controls="drawer"><span class="lw">Race </span>info</button><button class="btn" id="sndB" aria-pressed="true" aria-label="Sound"><span class="lw">Sound </span>on</button></div></header>
 <div class="flag"></div>
 <main class="game">
@@ -784,7 +784,7 @@ function onRoom(){
   if(g&&g.s!==NET.lastSeq){NET.lastSeq=g.s;applyG(g)}}
  else if(!was)takeOver();
  ps.forEach(p=>{const em=p.presence&&p.presence.em;if(!em||(p.isMe&&p.sameTab)||NET.emSeen[p.peer]===em.k)return;const first=NET.emSeen[p.peer]===undefined;NET.emSeen[p.peer]=em.k;if(first&&Date.now()-(+em.ts||0)>4000)return;
-  const i=S?S.cars.findIndex(c=>c.pid===p.peer):-1;if(i>=0)say(i,String(em.t).slice(0,16))});
+  const i=S?S.cars.findIndex(c=>c.pid===p.peer):-1;if(i>=0)say(i,String(em.t).slice(0,16));if(EMO[em.t])SND.emo(em.t,(em.v|0)%3)});
  if(NET.lobby&&$('ov').classList.contains('on'))renderLobbyList();
 }
 const CODEA='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -886,7 +886,7 @@ function renderLobby(){
  let nm=NET.name;if(!nm)try{nm=localStorage.getItem('dr_name')||''}catch(e){}
  if(!inRoom){
   const on=!!NET.base,code=NET.pendingCode||'';
-  $('card').innerHTML=`<h2>Dice Rally</h2>
+  $('card').innerHTML=`<h2>Dice Derby</h2>
    <p>${on?'Create a room and send its code to your friends, or join theirs with a code.':NET.status=='off'?'Online rooms aren\'t available in this view, but you can still race bots.':'Connecting to the lobby…'}</p>
    <div class="join"><input id="nmI" maxlength="14" placeholder="Your name" autocomplete="nickname" aria-label="Your name"></div>
    ${garageHTML(false)}
@@ -995,7 +995,7 @@ $('picker').addEventListener('click',e=>{const b=e.target.closest('button');if(!
  S.ui=null;S.uiDie=-1;TRAY.mark(-1);renderAll()});
 $('sndB').onclick=()=>{SND.on=!SND.on;if(SND.on)SND.init();$('sndB').innerHTML=SND.on?'<span class="lw">Sound </span>on':'<span class="lw">Sound </span>off';$('sndB').setAttribute('aria-pressed',SND.on)};
 for(const ev of['pointerdown','keydown'])addEventListener(ev,()=>SND.init(),{capture:true});
-const EMO={'Nice!':['Thanks!','I know!'],'Ouch!':['Haha!','Unlucky!'],'Catch me!':['Watch this!','In your dreams!'],'GG':['GG!','Rematch!']};
+const EMO={'Nice!':['Thanks!','I know!'],'Too slow!':['Rude!','Just wait!'],'Ouch!':['Haha!','Unlucky!'],'Catch me!':['Watch this!','In your dreams!'],'Beep beep!':['Move it!','Honk honk!'],'Oops!':['Classic!','Smooth.'],'Wow!':['I know right?','Lucky!'],'GG':['GG!','Rematch!']};
 $('emotes').innerHTML='<button class="btn" id="emoB" aria-expanded="false">Say…</button>'+Object.keys(EMO).map(t=>`<button class="btn" data-e="${t}">${t}</button>`).join('');
 function setHH(){const h=document.querySelector('header.top'),f=document.querySelector('.flag');document.documentElement.style.setProperty('--hh',(h.offsetHeight+f.offsetHeight+6)+'px')}
 function toggleDrawer(on){const d=$('drawer');on=on==null?d.hidden:on;d.hidden=!on;$('infoB').setAttribute('aria-expanded',on);if(on)$('closeD').focus();else $('infoB').focus()}
@@ -1003,10 +1003,10 @@ $('infoB').onclick=()=>toggleDrawer();$('closeD').onclick=()=>toggleDrawer(false
 $('sheetTop').addEventListener('click',()=>{if(document.body.classList.contains('sheetdown')&&MY>=0)document.body.classList.toggle('peek')});
 $('emotes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const em=$('emotes');
  if(b.id=='emoB'){const o=!em.classList.contains('open');em.classList.toggle('open',o);b.setAttribute('aria-expanded',o);return}
- em.classList.remove('open');$('emoB').setAttribute('aria-expanded','false');if(!S||MY<0||!fx[MY])return;const now=performance.now();if(now-emoT<1200)return;emoT=now;say(MY,b.dataset.e);
- if(NET.room)NET.room.presence({em:{t:b.dataset.e,k:++NET.emK,ts:Date.now()}}).catch(()=>{});
+ em.classList.remove('open');$('emoB').setAttribute('aria-expanded','false');if(!S||MY<0||!fx[MY])return;const now=performance.now();if(now-emoT<1200)return;emoT=now;say(MY,b.dataset.e);const v=Math.floor(Math.random()*3);SND.emo(b.dataset.e,v);
+ if(NET.room)NET.room.presence({em:{t:b.dataset.e,v,k:++NET.emK,ts:Date.now()}}).catch(()=>{});
  const bots=S.cars.map((c,i)=>c.bot?i:-1).filter(i=>i>=0);
- if(bots.length&&Math.random()<.6){const j=bots[Math.floor(Math.random()*bots.length)],rep=EMO[b.dataset.e];setTimeout(()=>say(j,rep[Math.floor(Math.random()*rep.length)]),700)}});
+ if(bots.length&&Math.random()<.6){const j=bots[Math.floor(Math.random()*bots.length)],rep=EMO[b.dataset.e];setTimeout(()=>{say(j,rep[Math.floor(Math.random()*rep.length)]);SND.blip()},900)}});
 addEventListener('keydown',e=>{if(e.key=='Escape'&&!$('drawer').hidden){toggleDrawer(false);return}
  if(e.target.closest&&e.target.closest('summary,input,button'))return;
  if(e.key=='m'||e.key=='M'){$('sndB').click();return}
@@ -1109,7 +1109,7 @@ function drawBG(){
   if(ci>0){let i0=ci,i1=ci;while(i0>0&&L[ci]-L[i0]<tw*1.9)i0--;while(i1<N-1&&L[i1]-L[ci]<tw*2.6)i1++;b.lineCap='butt';layers(()=>trackPath(b,i0,i1),1);b.lineCap='round'}}
  // logo
  if(fs>=14){b.save();b.translate(lg.x,lg.y);b.rotate(-.05);b.font=`${fs}px 'Lilita One',sans-serif`;b.textAlign='center';b.textBaseline='middle';
-  b.lineJoin='round';b.lineWidth=fs*.18;b.strokeStyle=INK;b.strokeText('DICE RALLY',0,0);b.fillStyle='#ffcf2e';b.fillText('DICE RALLY',0,0);b.restore()}
+  b.lineJoin='round';b.lineWidth=fs*.18;b.strokeStyle=INK;b.strokeText('DICE DERBY',0,0);b.fillStyle='#ffcf2e';b.fillText('DICE DERBY',0,0);b.restore()}
  // start line
  const s0=pt(0,0),sq=tw/6;b.save();b.translate(s0.x,s0.y);b.rotate(s0.hd);
  for(let i=0;i<6;i++)for(let j=0;j<2;j++){b.fillStyle=(i+j)%2?INK:'#fff';b.fillRect(-sq+j*sq,-tw/2+i*sq,sq,sq)}
@@ -1486,6 +1486,25 @@ const SND={ctx:null,on:true,last:0,
  mush(){[392,523,659,784,1047,1319].forEach((f,i)=>this.t({f,vol:.11,dur:.1,type:'square',lp:2600,t0:i*.045}))},
  cheer(d){d=d||2;this.n({f:1300,q:.5,vol:.3,a:.35,dur:d,rev:1});this.n({f:2700,q:.8,vol:.14,a:.45,dur:d*.9,rev:1});for(let i=0;i<6;i++)this.n({f:3500,q:4,vol:.06,dur:.08,t0:.2+Math.random()*d*.6})},
  hit(){this.boom(false)},
+ emo(name,v){const T=(o)=>this.t(Object.assign({vol:.14,lp:2800},o)),N=(o)=>this.n(o);
+  const horn=(t0)=>{T({f:415,type:'square',dur:.16,t0});T({f:523,type:'square',dur:.16,t0,vol:.1})},
+   slide=(a,b,d,t0)=>T({f:a,f2:b,type:'sine',dur:d,t0:t0||0,vol:.2,lp:0}),
+   boing=(t0)=>{T({f:180,f2:520,type:'triangle',dur:.12,t0,vol:.2});T({f:520,f2:140,type:'triangle',dur:.3,t0:(t0||0)+.12,vol:.18})},
+   tromb=()=>[392,370,349,294].forEach((f,i)=>T({f,f2:i==3?260:f*.98,type:'sawtooth',dur:i==3?.7:.26,t0:i*.28,lp:1300,vol:.15})),
+   pop=(t0)=>{T({f:900,f2:300,type:'sine',dur:.08,t0,vol:.22,lp:0});N({f:2500,type:'highpass',vol:.12,dur:.03,t0})},
+   kazoo=(fs,d)=>fs.forEach((f,i)=>T({f,type:'sawtooth',dur:d,t0:i*d,lp:1800,vol:.12,det:12})),
+   whistle=(t0)=>{T({f:2100,type:'sine',dur:.12,t0,vol:.14,lp:0});T({f:2600,type:'sine',dur:.22,t0:(t0||0)+.13,vol:.14,lp:0})},
+   ding=(fs)=>fs.forEach((f,i)=>T({f,type:'triangle',dur:.35,t0:i*.09,vol:.16,lp:0,rev:1}));
+  const L={
+   'Nice!':[()=>ding([784,988,1175,1568]),()=>{whistle(0);whistle(.4)},()=>{this.chime();pop(0)}],
+   'Too slow!':[()=>{slide(1400,300,.45);boing(.45)},()=>kazoo([523,494,466,440,415],.11),()=>{this.engine(.8);horn(.5);horn(.75)}],
+   'Ouch!':[()=>{this.bump();slide(700,200,.35,.08)},()=>tromb(),()=>{this.boom(false)}],
+   'Catch me!':[()=>{this.screech();slide(300,1600,.4,.15)},()=>kazoo([523,659,784,1047],.09),()=>{this.whoosh();whistle(.25)}],
+   'Beep beep!':[()=>{horn(0);horn(.22)},()=>{T({f:880,type:'square',dur:.1});T({f:880,type:'square',dur:.1,t0:.15})},()=>{horn(0);horn(.2);horn(.4)}],
+   'Oops!':[()=>{slide(900,250,.5);pop(.5)},()=>{this.bad()},()=>{boing(0);boing(.35)}],
+   'Wow!':[()=>{slide(400,1800,.5);this.cheer(1.2)},()=>{whistle(0);slide(2200,700,.5,.3)},()=>ding([523,659,784,1047,1319])],
+   'GG':[()=>this.cheer(1.6),()=>kazoo([523,523,784],.18),()=>{ding([659,784]);this.cheer(1)}]};
+  const f=L[name];if(f)try{f[(v|0)%f.length]()}catch(e){}},
  win(){const m=[[523,.15],[523,.15],[523,.15],[659,.45],[523,.15],[659,.15],[784,.9]];let t0=0;m.forEach(([f,d])=>{this.t({f,vol:.14,dur:d+.05,type:'sawtooth',lp:2300,t0,rev:1});this.t({f:f/2,vol:.09,dur:d+.05,type:'square',lp:900,t0});t0+=d});this.cheer(3.2)}};
 
 /* ---------- dice tray ---------- */
@@ -1512,7 +1531,7 @@ function tray3D(host){
  // floor mat
  const matT=tex(1024,640,(g,w,h)=>{const gr=g.createRadialGradient(w*.42,h*.4,40,w*.5,h*.5,w*.72);gr.addColorStop(0,'#33c9bc');gr.addColorStop(1,'#11706d');g.fillStyle=gr;g.fillRect(0,0,w,h);
   g.globalAlpha=.07;g.fillStyle='#fff';for(let x=-h;x<w;x+=52){g.beginPath();g.moveTo(x,0);g.lineTo(x+22,0);g.lineTo(x+22+h,h);g.lineTo(x+h,h);g.fill()}
-  g.globalAlpha=.15;g.font="150px 'Lilita One', sans-serif";g.textAlign='center';g.textBaseline='middle';g.fillText('DICE RALLY',w/2,h/2+8);
+  g.globalAlpha=.15;g.font="150px 'Lilita One', sans-serif";g.textAlign='center';g.textBaseline='middle';g.fillText('DICE DERBY',w/2,h/2+8);
   g.globalAlpha=.4;g.strokeStyle='#fff';g.lineWidth=6;g.setLineDash([28,20]);g.strokeRect(26,26,w-52,h-52);g.setLineDash([]);g.globalAlpha=1});
  if(document.fonts)document.fonts.ready.then(()=>matT.redraw());
  const floor=new T.Mesh(new T.PlaneGeometry(PR-PL,ZF-ZB),new T.MeshStandardMaterial({map:matT,roughness:.95}));floor.rotation.x=-Math.PI/2;floor.position.set((PL+PR)/2,0,0);floor.receiveShadow=true;scene.add(floor);
