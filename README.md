@@ -1,6 +1,6 @@
 # Dice Derby
 
-A cartoon dice-racing party game for the browser. Four buggies race around a track; each round every driver throws five 3D dice, keeps the good ones, and pushes their luck for poker-style combos. Items, track events, a 4-race cup, and online rooms with codes.
+A cartoon dice-racing party game for the browser. Up to eight buggies race around a track; each round every driver throws five 3D dice, keeps the good ones, and pushes their luck for poker-style combos. Items, track events, a 4-race cup, and online rooms with codes.
 
 This repo is a single Cloudflare Worker that does two jobs:
 
@@ -42,7 +42,7 @@ Then open http://localhost:8787 in two browser windows to test a room.
 1. Open the site, type a name, pick a buggy.
 2. **Create a room** and send the 4-character code to your friends (or send the link with `#CODE` at the end).
 3. Friends type their name and the code, then **Join room**.
-4. The room creator is the host and presses **Start cup**. Empty seats get bots; a fifth player onwards spectates.
+4. The room creator is the host and presses **Start cup**. Up to 8 people race; with fewer than 4, bots fill the empty seats. A ninth player onwards spectates.
 
 ## Optional settings
 

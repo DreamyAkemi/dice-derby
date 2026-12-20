@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Dice Rally</title>
-<meta name="claude:search" content="A cartoon browser racing game where four mini buggies race around a top-down track and each round every driver throws five 3D dice in a physics dice tray to decide how far they move. Drag and fling the dice, keep the ones you like on the side rail, rethrow the rest for poker-style combos, and fire Mario Kart style items like shells, shields and lightning. A four-race cup with garage car types, track events and emotes. Similar to Pogo's Dice Derby mixed with Yahtzee and Mario Kart.">
+<meta name="claude:search" content="A cartoon browser racing game where up to eight mini buggies race around a top-down track and each round every driver throws five 3D dice in a physics dice tray to decide how far they move. Drag and fling the dice, keep the ones you like on the side rail, rethrow the rest for poker-style combos, and fire Mario Kart style items like shells, shields and lightning. A four-race cup with garage car types, track events and emotes. Similar to Pogo's Dice Derby mixed with Yahtzee and Mario Kart.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
 <style>
@@ -306,7 +306,7 @@ canvas#cv{width:100%;height:100%}
 <div class="flag"></div>
 <main class="game">
  <div class="track box" id="trackbox">
-  <canvas id="cv" aria-label="Cartoon race track with four buggies"></canvas>
+  <canvas id="cv" aria-label="Cartoon race track with up to eight buggies"></canvas>
   <div class="reveal" id="reveal"></div>
   <div class="cap" id="cap"></div>
   <ol class="mini" id="mini" aria-label="Standings"></ol>
@@ -389,7 +389,7 @@ const EVENTS={
  gold:{n:'Golden Die',d:'Whoever rolls the highest single die gets +4.',c:'#ffcf2e'},
  frenzy:{n:'Item Frenzy',d:'Empty-handed cars get an item every round.',c:'#ff4fae'},
  turbo:{n:'Turbo Lap',d:'All moves +3.',c:'#ff8a3d'}};
-const PTS=[10,6,3,1];
+const PTS4=[10,6,3,1],PTS8=[10,8,6,5,4,3,2,1],MAXD=8,ptsFor=n=>n<=4?PTS4:PTS8.slice(0,n),zeros=n=>Array(n).fill(0);
 const randEvent=prev=>{const k=Object.keys(EVENTS).filter(x=>x!=prev);return k[Math.floor(Math.random()*k.length)]};
 function risk(c,n){if(n<1)return 0;if(c.type=='drift'&&n==1)return 0;return .12*n+(S.ev=='rain'?.08:0)+(c.type=='drag'?.05:0)}
 let pick='buggy',banners=[],emoT=0,TRAY=null;
@@ -659,23 +659,23 @@ function afterMove(){
 }
 function showResults(inc){
  const r=[...S.cars].sort((a,b)=>b.pos-a.pos);
- if(inc&&NET.host){r.forEach((c,k)=>S.pts[S.cars.indexOf(c)]+=PTS[k]);S.phase='over';publish()}
+ if(inc&&NET.host){r.forEach((c,k)=>S.pts[S.cars.indexOf(c)]+=ptsFor(r.length)[k]);S.phase='over';publish()}
  const tab=[...S.cars.keys()].sort((a,b)=>S.pts[b]-S.pts[a]),last=S.cup>=4,champ=S.cars[tab[0]];
  const table=`<table class="ptab">${tab.map((i,k)=>`<tr><td>${k+1}. <b style="color:${S.cars[i].me?'#b88a00':INK}">${esc(S.cars[i].n)}</b> · ${TYPES[S.cars[i].type].n}</td><td>${S.pts[i]}</td></tr>`).join('')}</table>`;
  const act=NET.host?`<button class="btn big" id="go">${last?'Back to lobby':'Next: '+THEMES[S.cup].n}</button>`:`<p class="lobnote">Waiting for <b>${esc(hostName())}</b> to continue…</p>`;
  $('card').innerHTML=last?`<h2>${champ.me?'Cup champion!':esc(champ.n)+' takes the cup'}</h2><p>Final standings after 4 races.</p>${table}${act}`
-  :`<h2>${r[0].me?'You win!':esc(r[0].n)+' wins'}</h2><p>Race ${S.cup} of 4 · ${r.map((c,k)=>`${esc(c.n)} +${PTS[k]}`).join(' · ')}</p>${table}${act}`;
+  :`<h2>${r[0].me?'You win!':esc(r[0].n)+' wins'}</h2><p>Race ${S.cup} of 4 · ${r.map((c,k)=>`${esc(c.n)} +${ptsFor(r.length)[k]}`).join(' · ')}</p>${table}${act}`;
  NET.lobby=0;$('ov').classList.add('on');
  if($('go'))$('go').onclick=last?hostNewCup:hostNextRace;
  renderAll();
 }
 function clearFx(){fx=S.cars.map(()=>({}));parts=[];floats=[];projs=[];banners=[];banner=null;R=null;$('reveal').innerHTML=''}
 /* ---------- multiplayer ---------- */
-const BOTS=[['Bolt',.85],['Nova',.55],['Vex',.3],['Rex',.7],['Zip',.45],['Dash',.6]];
-const SEATC=['#ffcf2e','#ff4d3d','#3ec6ff','#b98cff'],LANES=[-.37,-.125,.125,.37];
+const BOTS=[['Bolt',.85],['Nova',.55],['Vex',.3],['Rex',.7],['Zip',.45],['Dash',.6],['Moxie',.5],['Turbo',.75],['Pip',.4]];
+const SEATC=['#ffcf2e','#ff4d3d','#3ec6ff','#b98cff','#3ddc84','#ff8a3d','#ff6fb5','#f2f2f2'],laneOf=(i,n)=>n<=4?[-.37,-.125,.125,.37][i]:-.42+.84*i/(n-1);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const NET={room:null,pid:'local',joined:false,name:'',jt:0,host:false,seq:0,lastSeq:null,lastG:null,pending:null,emK:0,emSeen:{},status:'connecting',lk:'',lobby:0};
-function fresh0(){const T={cup:1,pts:[0,0,0,0],cars:[0,1,2,3].map(k=>({n:BOTS[k][0],gr:BOTS[k][1],c:SEATC[k],lane:LANES[k],type:'buggy',bot:1,pid:null}))};resetRace(T);return T}
+function fresh0(){const T={cup:1,pts:zeros(4),cars:[0,1,2,3].map(k=>({n:BOTS[k][0],gr:BOTS[k][1],c:SEATC[k],lane:laneOf(k,4),type:'buggy',bot:1,pid:null}))};resetRace(T);return T}
 function setMe(){S.cars.forEach(c=>c.me=!!c.pid&&c.pid===NET.pid);MY=S.cars.findIndex(c=>c.me);document.querySelector('.tray').classList.toggle('spec',MY<0)}
 function running(){return S&&!['idle','lobby'].includes(S.phase)}
 function lobbyList(){
@@ -710,7 +710,7 @@ function hostResolve(){
  S.cars.forEach((c,i)=>{if(c.bot||i===MY)return;const s=subOf(c);
   if(s&&s.rl&&Array.isArray(s.d)&&s.d.length==5){c.dice=s.d.map(v=>Math.min(6,Math.max(1,v|0)));c.rolls=s.rl|0;c.haz=['Overheat','Flat tire','Spin out'].includes(s.hz)?s.hz:'';c.spin=s.sp?1:0;c.locked=s.lk?1:0;
    c.mush=Math.min(6,Math.max(0,s.mu|0));c.shield=s.sh?1:0;c.used=ITEMS[Object.keys(ITEMS).find(k=>ITEMS[k].n===s.u)]?s.u:'';c.item=ITEMS[s.it]?s.it:null;
-   c.fire=(Array.isArray(s.f)?s.f:[]).filter(f=>f&&TARGETED.test(f.t)?(f.to|0)>=0&&(f.to|0)<4&&(f.to|0)!==i:f&&f.t=='light').slice(0,1).map(f=>f.t=='light'?{t:'light'}:{t:f.t,to:f.to|0})}
+   c.fire=(Array.isArray(s.f)?s.f:[]).filter(f=>f&&TARGETED.test(f.t)?(f.to|0)>=0&&(f.to|0)<S.cars.length&&(f.to|0)!==i:f&&f.t=='light').slice(0,1).map(f=>f.t=='light'?{t:'light'}:{t:f.t,to:f.to|0})}
   else{c.dice=c.dice.map(d6);c.rolls=1}});
  S.cars.forEach(c=>{c.lockAt=0});S.phase='move';S.ui=null;TRAY.mark(-1);clearInterval(tick);resolve();publish();
 }
@@ -721,7 +721,7 @@ function clientRoundStart(g,prevFl){
  if(MY>=0)TRAY.newRound();deadline=Date.now()+(g.dl||TIME*1000);clearInterval(tick);tick=setInterval(timer,250);S.log.unshift(`— Round ${S.round} —`);
 }
 function applyG(g){
- if(!g||typeof g!='object'||!Array.isArray(g.cars)||g.cars.length!=4)return;
+ if(!g||typeof g!='object'||!Array.isArray(g.cars)||g.cars.length<4||g.cars.length>MAXD)return;
  NET.lastG=g;
  if(R&&g.ph!=='move'){NET.pending=g;return}
  const prev=S||{},prevFl=prev.fl;
@@ -729,15 +729,15 @@ function applyG(g){
  if(g.ph=='lobby'){S.phase='lobby';clearInterval(tick);setMe();renderAll();if(!$('ov').classList.contains('on')||!NET.lobby)renderLobby();return}
  const newRace=!S||g.cup!==prev.cup||!running();
  const cars=g.cars.map((o,i)=>{const old=S&&S.cars[i],c=old&&old.pid===(o.p||null)&&!newRace?old:{};
-  Object.assign(c,{n:String(o.n||'?').slice(0,20),c:SEATC[i],lane:LANES[i],type:TYPES[o.ty]?o.ty:'buggy',pid:o.p||null,bot:!!o.b,pos:+o.x||0,item:ITEMS[o.it]?o.it:null,streak:o.sk|0,lastHand:String(o.lh||''),lk:o.k});
+  Object.assign(c,{n:String(o.n||'?').slice(0,20),c:SEATC[i],lane:laneOf(i,g.cars.length),type:TYPES[o.ty]?o.ty:'buggy',pid:o.p||null,bot:!!o.b,pos:+o.x||0,item:ITEMS[o.it]?o.it:null,streak:o.sk|0,lastHand:String(o.lh||''),lk:o.k});
   if(!c.dice){c.dice=[1,1,1,1,1];c.held=[0,0,0,0,0];c.frz=[0,0,0,0,0];c.rolls=0;c.fire=[]}return c});
- S=Object.assign(newRace?{log:[]}:S,{cup:g.cup|0||1,round:g.rd|0||1,ev:EVENTS[g.ev]?g.ev:'wind',fl:g.fl?1:0,pts:Array.isArray(g.pts)?g.pts.map(v=>v|0):[0,0,0,0],slicks:(g.sl||[]).map(m=>({m:+m||0})),cars});
+ S=Object.assign(newRace?{log:[]}:S,{cup:g.cup|0||1,round:g.rd|0||1,ev:EVENTS[g.ev]?g.ev:'wind',fl:g.fl?1:0,pts:Array.isArray(g.pts)&&g.pts.length==g.cars.length?g.pts.map(v=>v|0):zeros(g.cars.length),slicks:(g.sl||[]).map(m=>({m:+m||0})),cars});
  setMe();
  if(newRace){clearFx();resize();S.log=[`Race ${S.cup}: ${THEMES[S.cup-1].n}`]}
  if(g.ph=='roll'){if(NET.joined||MY>=0)$('ov').classList.remove('on');clientRoundStart(g,newRace?0:prevFl)}
  else if(g.ph=='move'&&g.R){S.phase='move';clearInterval(tick);
   g.cars.forEach((o,i)=>{const c=S.cars[i];if(Array.isArray(o.d)){c.dice=o.d.map(v=>Math.min(6,Math.max(1,v|0)));c.hand={n:String(o.hn||''),b:o.hb|0,fx:o.hf||undefined};c.haz=o.hz||'';c.spin=o.sp;c.mush=o.mu|0;c.shield=o.sh;c.used=o.u||'';c.goldie=o.gd;c.notes=(o.nt||[]).map(String)}});
-  const Q=g.R,ok=e=>e&&(e.f==null||(e.f|0)<4)&&(e.t==null||(e.t|0)<4)&&(e.car==null||(e.car|0)<4);
+  const Q=g.R,NC=g.cars.length,ok=e=>e&&(e.f==null||(e.f|0)<NC)&&(e.t==null||(e.t|0)<NC)&&(e.car==null||(e.car|0)<NC);
   R={start:Q.st,end:Q.en,raw:Q.raw,cur:Q.raw.slice(),ev:(Q.ev||[]).filter(ok),drive:(Q.dr||[]).filter(ok),newSlicks:Q.ns||[],tA:Q.tA,tD:Q.tD,tE:Q.tE,t0:performance.now()-Math.min(Q.ag||0,Q.tA)};
   R.slots=R.ev.filter(e=>e.k!='zap');
   S.cars.forEach((c,i)=>S.log.unshift(`${c.n}: ${(c.notes||[]).join(', ')} → ${Math.round(R.end[i]-R.start[i])}`));S.log=S.log.slice(0,48);
@@ -853,9 +853,9 @@ function joinLobby(){
  if(running()){$('ov').classList.remove('on');NET.lobby=0;setMe();renderAll()}else renderLobby();
 }
 function startCup(){
- if(!NET.host)return;const L=lobbyList().slice(0,4),used=new Set(L.map(p=>p.nm.toLowerCase())),bots=BOTS.filter(b=>!used.has(b[0].toLowerCase())),tk=Object.keys(TYPES).sort(()=>Math.random()-.5);
- const cars=[0,1,2,3].map(k=>{const p=L[k];if(p)return{n:p.nm,c:SEATC[k],lane:LANES[k],type:p.ty,pid:p.pid,bot:0};const b=bots.shift();return{n:b[0],gr:b[1],c:SEATC[k],lane:LANES[k],type:tk[k],bot:1,pid:null}});
- S={cup:1,pts:[0,0,0,0],cars,log:[]};resetRace(S);setMe();clearFx();resize();$('ov').classList.remove('on');NET.lobby=0;renderAll();startRound();
+ if(!NET.host)return;const L=lobbyList().slice(0,MAXD),NS=Math.max(4,L.length),used=new Set(L.map(p=>p.nm.toLowerCase())),bots=BOTS.filter(b=>!used.has(b[0].toLowerCase())),tk=Object.keys(TYPES).sort(()=>Math.random()-.5);
+ const cars=zeros(NS).map((_,k)=>{const p=L[k];if(p)return{n:p.nm,c:SEATC[k],lane:laneOf(k,NS),type:p.ty,pid:p.pid,bot:0};const b=bots.shift();return{n:b[0],gr:b[1],c:SEATC[k],lane:laneOf(k,NS),type:tk[k%tk.length],bot:1,pid:null}});
+ S={cup:1,pts:zeros(NS),cars,log:[]};resetRace(S);setMe();clearFx();resize();$('ov').classList.remove('on');NET.lobby=0;renderAll();startRound();
 }
 function garageHTML(mini){return `<div class="garage${mini?' gsm':''}">${Object.keys(TYPES).map(k=>`<button class="btn${k==pick?' sel':''}" data-t="${k}" aria-pressed="${k==pick}"><canvas data-p="${k}" width="240" height="64"></canvas><b>${TYPES[k].n}</b><span>${TYPES[k].d}</span></button>`).join('')}</div>`}
 function wireGarage(){
@@ -883,7 +883,7 @@ function renderLobby(){
   $('ov').classList.add('on');return}
  $('card').innerHTML=`<h2>${run?'Race in progress':NET.code?'Room '+esc(NET.code):'Solo race'}</h2>
   ${NET.code?`<div class="roomline"><span>Send this code to your friends:</span><b class="bigcode">${esc(NET.code)}</b><button class="btn" id="copyB">Copy code</button><button class="btn" id="leaveB">Leave</button></div>`:''}
-  <p>${run?'Enter your name to watch. Seats open up when the next cup starts.':'Up to 4 drivers race. Empty seats get bots, and anyone after that spectates.'}</p>
+  <p>${run?'Enter your name to watch. Seats open up when the next cup starts.':'Up to 8 drivers race. Below 4 players, bots fill the empty seats; a ninth player onwards spectates.'}</p>
   <div class="join"><input id="nmI" maxlength="14" placeholder="Your name" autocomplete="nickname" aria-label="Your name"><button class="btn" id="joinB">${NET.joined?'Update':run?'Watch':'Join'}</button></div>
   ${NET.joined?'<div id="lob"></div>':''}
   ${run?'':garageHTML(NET.joined)}
@@ -900,7 +900,7 @@ function renderLobbyList(){
  const el=$('lob');if(!el)return;const run=running(),L=lobbyList();
  let drivers,specs;
  if(run){drivers=S.cars.map(c=>c.bot?null:{nm:c.n,ty:c.type,me:c.me});const seated=new Set(S.cars.map(c=>c.pid));specs=L.filter(p=>!seated.has(p.pid))}
- else{drivers=[0,1,2,3].map(k=>L[k]||null);specs=L.slice(4)}
+ else{drivers=zeros(Math.max(4,Math.min(MAXD,L.length))).map((_,k)=>L[k]||null);specs=L.slice(MAXD)}
  const st=NET.status=='on'?'':NET.status=='off'?'<p class="lobnote">Online play isn\'t available in this view, so you\'ll race bots. Open the artifact on claude.ai, signed in, to race friends.</p>':'<p class="lobnote">Connecting to the lobby…</p>';
  const act=!NET.joined?'':run?'':NET.host?'<button class="btn big" id="startB">Start cup</button>':`<p class="lobnote">Waiting for <b>${esc(hostName())}</b> to start the cup…</p>`;
  el.innerHTML=`<ol class="seats">${drivers.map((p,k)=>`<li style="--c:${SEATC[k]}">${p?`<b>${esc(p.nm)}</b>${p.me?' <small>(you)</small>':''}${k==0&&!run?' <em>host</em>':''}<br><small>${TYPES[p.ty].n}</small>`:'<span>Bot</span><br><small>free seat</small>'}</li>`).join('')}</ol>
@@ -947,7 +947,7 @@ function renderDice(){
  $('risk').innerHTML=ld?'':S.phase=='move'?'Watch the track!':S.phase!='roll'?'':c.haz?`<b>${c.haz}!</b>${c.locked?' Your dice are locked.':''}`:c.rolls&&c.rolls<3?`Next throw: <b>${Math.round(risk(c,c.rolls)*100)}%</b> hazard chance`:c.rolls?'':'First throw is always safe.';
 }
 function renderBots(){
- $('bots').innerHTML=S.phase=='roll'?S.cars.map((b,i)=>{if(i===MY)return'';const ok=NET.host?carDone(i):b.lk;return `<span class="${ok?'ok':''}" style="--c:${b.c}">${esc(b.n)}: ${ok?'locked in':'rolling…'}</span>`}).join(''):'';
+ const big=S.cars.length>4;$('bots').innerHTML=S.phase=='roll'?S.cars.map((b,i)=>{if(i===MY)return'';const ok=NET.host?carDone(i):b.lk;return `<span class="${ok?'ok':''}" style="--c:${b.c}" title="${ok?'locked in':'rolling'}">${esc(b.n)}${big?(ok?' ✓':' …'):`: ${ok?'locked in':'rolling…'}`}</span>`}).join(''):'';
 }
 function renderAll(){
  renderDice();renderBots();
@@ -1007,16 +1007,16 @@ const SHAPES={
  coast:[[.5,.88],[.22,.87],[.08,.68],[.18,.5],[.08,.3],[.23,.12],[.42,.23],[.6,.1],[.82,.13],[.93,.33],[.78,.5],[.92,.69],[.8,.87]]};
 function resize(){
  const box=$('trackbox'),W=Math.round(box.clientWidth);if(W<1)return;let H=Math.round(box.clientHeight);if(H<160)H=Math.round(Math.max(320,W*.64));
- const cupK=(S&&S.cup)||1;if(G&&G.W===W&&G.H===H&&G.cupK===cupK)return;
+ const cupK=(S&&S.cup)||1;const nc=(S&&S.cars&&S.cars.length)||4;if(G&&G.W===W&&G.H===H&&G.cupK===cupK&&G.nc===nc)return;
  const dpr=Math.min(2,devicePixelRatio||1);
  cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
- const TH=THEMES[cupK-1],tw=Math.max(40,Math.min(Math.min(W,H)*.15,Math.max(W,H)*.1)),pad=tw*.75+6,TR=H>W*1.08;
+ const NCAR=(S&&S.cars&&S.cars.length)||4,WF=NCAR<=4?1:1+(NCAR-4)*.14,TH=THEMES[cupK-1],tb=Math.max(40,Math.min(Math.min(W,H)*.15,Math.max(W,H)*.1)),tw=tb*WF,pad=tw*.75+6,TR=H>W*1.08;
  const px=p=>{const a=TR?p[1]:p[0],b=TR?p[0]:p[1];return[pad+a*(W-2*pad),pad*.6+b*(H-pad*1.7)]},P2=SHAPES[TH.shape].map(px),n=P2.length,X=[],Y=[];
  for(let i=0;i<n;i++){const a=P2[(i-1+n)%n],b=P2[i],c=P2[(i+1)%n],d=P2[(i+2)%n];
   for(let k=0;k<40;k++){const t=k/40,t2=t*t,t3=t2*t,cr=j=>.5*(2*b[j]+(-a[j]+c[j])*t+(2*a[j]-5*b[j]+4*c[j]-d[j])*t2+(-a[j]+3*b[j]-3*c[j]+d[j])*t3);X.push(cr(0));Y.push(cr(1))}}
  X.push(X[0]);Y.push(Y[0]);
  const L=[0];for(let i=1;i<X.length;i++)L.push(L[i-1]+Math.hypot(X[i]-X[i-1],Y[i]-Y[i-1]));
- G={W,H,tw,X,Y,L,P:L[L.length-1],dpr,shape:TH.shape,cross:px([.5,.53]),cupK};
+ G={W,H,tw,cs:tb*(NCAR>4?.84:1),nc:NCAR,X,Y,L,P:L[L.length-1],dpr,shape:TH.shape,cross:px([.5,.53]),cupK};
  drawBG();
 }
 function pt(d,off){
@@ -1203,7 +1203,7 @@ function frame(now){
  // floaters
  floats=floats.filter(f=>{const k=(now-f.t0)/1200;if(k>=1)return false;const q=carXY(f.car,CUR[f.car]);
   const sc=k<.12?.4+k/.12*.8:k<.2?1.2-(k-.12)*2.5:1,fs=(f.big?30:21)*Math.max(.75,Math.min(1.1,W/900));
-  ctx.save();ctx.globalAlpha=k>.75?(1-k)/.25:1;ctx.translate(q.x,q.y-tw*.5-14-f.dy-k*44);ctx.scale(sc,sc);
+  ctx.save();ctx.globalAlpha=k>.75?(1-k)/.25:1;ctx.translate(q.x,q.y-G.cs*.5-14-f.dy-k*44);ctx.scale(sc,sc);
   ctx.font=`${fs}px 'Lilita One',sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';ctx.lineWidth=6;ctx.strokeStyle=INK;ctx.strokeText(f.text,0,0);ctx.fillStyle=f.c;ctx.fillText(f.text,0,0);ctx.restore();return true});
  // banner
  if(!banner&&banners.length)banner={...banners.shift(),t0:now};
@@ -1219,13 +1219,13 @@ function drawAim(now){
   const mx=(A.x+B.x)/2,my=(A.y+B.y)/2,dx=B.x-A.x,dy=B.y-A.y,dl=Math.hypot(dx,dy)||1,cx=mx-dy/dl*Math.min(90,dl*.4),cy=my+dx/dl*Math.min(90,dl*.4);
   ctx.save();ctx.lineCap='round';ctx.setLineDash([3,11]);ctx.lineDashOffset=-now/25;ctx.lineWidth=7;ctx.strokeStyle=INK;ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.quadraticCurveTo(cx,cy,B.x,B.y);ctx.stroke();
   ctx.lineWidth=4;ctx.strokeStyle=col;ctx.stroke();ctx.setLineDash([]);
-  const r=tw*.36+3*Math.sin(now/150);ctx.lineWidth=3;ctx.strokeStyle=col;ctx.beginPath();ctx.arc(B.x,B.y,r,0,7);ctx.stroke();ctx.beginPath();for(const a of[0,1.57,3.14,4.71]){ctx.moveTo(B.x+Math.cos(a)*r*.6,B.y+Math.sin(a)*r*.6);ctx.lineTo(B.x+Math.cos(a)*r*1.3,B.y+Math.sin(a)*r*1.3)}ctx.stroke();
+  const r=G.cs*.36+3*Math.sin(now/150);ctx.lineWidth=3;ctx.strokeStyle=col;ctx.beginPath();ctx.arc(B.x,B.y,r,0,7);ctx.stroke();ctx.beginPath();for(const a of[0,1.57,3.14,4.71]){ctx.moveTo(B.x+Math.cos(a)*r*.6,B.y+Math.sin(a)*r*.6);ctx.lineTo(B.x+Math.cos(a)*r*1.3,B.y+Math.sin(a)*r*1.3)}ctx.stroke();
   dImg(IMG[c.item],cx-13,cy-13,26,26);ctx.restore()}
- if(c.rolls&&!S.rolling&&S.pv){const tot=S.pv.total,TT=TYPES[c.type]||TYPES.buggy,L=tw*.5*TT.len,w=tw*.15*TT.wd,q=carXY(MY,c.pos+tot);
+ if(c.rolls&&!S.rolling&&S.pv){const tot=S.pv.total,TT=TYPES[c.type]||TYPES.buggy,L=G.cs*.5*TT.len,w=G.cs*.15*TT.wd,q=carXY(MY,c.pos+tot);
   ctx.save();ctx.lineCap='round';ctx.setLineDash([1,10]);ctx.lineWidth=5;ctx.strokeStyle='#ffcf2ecc';ctx.beginPath();
   for(let k=0;k<=30;k++){const p=carXY(MY,c.pos+tot*k/30);k?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)}ctx.stroke();ctx.setLineDash([]);
   ctx.globalAlpha=.5+.15*Math.sin(now/180);ctx.translate(q.x,q.y);ctx.rotate(q.hd);drawBuggy(ctx,c.c,c.type,1,L,w,0,now,0);ctx.restore();
-  const fs=Math.max(13,tw*.2),txt='+'+tot;ctx.save();ctx.font=`${fs}px 'Lilita One',sans-serif`;const bw=ctx.measureText(txt).width+14,by=q.y+tw*.32+4;
+  const fs=Math.max(13,G.cs*.2),txt='+'+tot;ctx.save();ctx.font=`${fs}px 'Lilita One',sans-serif`;const bw=ctx.measureText(txt).width+14,by=q.y+G.cs*.32+4;
   ctx.fillStyle='#ffcf2e';ctx.strokeStyle=INK;ctx.lineWidth=2.5;rr(ctx,q.x-bw/2,by,bw,fs*1.35,fs*.6);ctx.fill();ctx.stroke();ctx.fillStyle=INK;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(txt,q.x,by+fs*.7);ctx.restore()}
 }
 function drawWeather(now){
@@ -1259,7 +1259,7 @@ function drawProj(p,k,now){
   ctx.beginPath();ctx.moveTo(B.x+(Math.random()-.5)*30,0);const n=7;for(let j=1;j<=n;j++)ctx.lineTo(B.x+(j<n?(Math.random()-.5)*36:0),B.y*j/n);ctx.stroke();ctx.lineWidth=2;ctx.strokeStyle='#fff';ctx.stroke();ctx.restore()}
 }
 function drawCar(c,i,p,now,mv){
- const{tw}=G,q=carXY(i,p),TT=TYPES[c.type]||TYPES.buggy,L=tw*.5*TT.len,w=tw*.15*TT.wd,f=fx[i]||{};
+ const cs=G.cs||G.tw,q=carXY(i,p),TT=TYPES[c.type]||TYPES.buggy,L=cs*.5*TT.len,w=cs*.15*TT.wd,f=fx[i]||{};
  let rot=q.hd,dx=0;
  if(f.spin){const k=(now-f.spin)/750;if(k<1)rot+=(1-(1-k)**3)*Math.PI*4;else f.spin=0}
  if(f.lurch){const k=(now-f.lurch)/300;if(k<1)dx=Math.sin(k*Math.PI)*w*.8;else f.lurch=0}
@@ -1314,7 +1314,7 @@ function drawBuggy(g,col,type,me,L,w,mv,now,mush){
  g.fillStyle=col;rr(g,L*.47,-w*.5,L*.08,w,2);g.fill();g.stroke();
 }
 function drawLabel(c,i,p,now){
- const{tw,W}=G,q=carXY(i,p),f=fx[i]||{},fs=Math.max(11,Math.min(14,tw*.17)),y=q.y-tw*.3-8;
+ const{tw,W}=G,q=carXY(i,p),f=fx[i]||{},fs=Math.max(11,Math.min(14,G.cs*.17)),y=q.y-G.cs*.3-8;
  ctx.font=`${fs}px 'Lilita One',sans-serif`;const tw2=ctx.measureText(c.n).width+12,hasI=c.item&&!R,iw=hasI?fs+6:0;
  const x0=q.x-(tw2+iw)/2;
  ctx.fillStyle=c.c;ctx.strokeStyle=INK;ctx.lineWidth=2;rr(ctx,x0,y-fs*.75,tw2+iw,fs*1.5,fs*.75);ctx.fill();ctx.stroke();
