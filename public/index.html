@@ -278,6 +278,7 @@ canvas#cv{width:100%;height:100%}
  body.sheetdown.peek .tray{transform:none}
  .mini{bottom:44px;font-size:12px;min-width:130px}
  .hud span{font-size:13px;padding:0 10px}#hudE small{font-size:11px}
+ @media(max-width:520px){#hudE small{display:none}.hud span{white-space:nowrap}}
  .icard{bottom:40px;padding:4px 10px 4px 6px;gap:7px}.icard .ii{width:34px;height:34px}.icard .ii svg{width:26px;height:26px}.icard .iw{font-size:15px}.icard .ie{font-size:12px}
  .coach{grid-template-columns:26px minmax(0,1fr) auto;gap:8px}
  .coach svg{width:24px;height:24px}
@@ -1285,7 +1286,7 @@ function render(ctx,VW,VH,now,dt,prevPos){const t=now/1000;if(!MAP||!S)return;co
  FB.set(BC);ZB.set(BZ);
  const W1=PAL.wat;for(const i of WATERPIX){const px=i%W,py=(i/W)|0;let c;if(MK[i]===1){const v=Math.sin(t*2+px*.28+py*.55)+Math.sin(t*1.4-px*.17+py*.36);c=v>1.65?W1[3]:v>.7?W1[2]:v>-.6?W1[1]:W1[0]}else{const b=((py-t*40+(px%3)*2)|0)%7;c=b===0?W1[3]:b<3?W1[2]:W1[1]}FB[i]=c}
  // oil slicks
- const slicks=S.slicks.concat(R&&now-R.t0>R.tD+2400?R.newSlicks:[]);for(const sl of slicks){const p=along(sOf(sl.m),0),seen=new Set();for(let a=-.9;a<=.9;a+=.03)for(let b=-.6;b<=.6;b+=.03){if((a/.9)**2+(b/.6)**2>1)continue;const X=p.x+a*Math.cos(p.hd)-b*Math.sin(p.hd),Y=p.y+a*Math.sin(p.hd)+b*Math.cos(p.hd),[sx,sy]=proj(X,Y,p.z),i=(sy|0)*W+(sx|0);if(sx<0||sy<0||sx>=W||sy>=H||seen.has(i))continue;if(Math.abs(ZB[i]-(X+Y+p.z))<.15){seen.add(i);const h=hash(sx|0,sy|0);FB[i]=h<.05?H_('#8d7bff'):h<.1?H_('#4ee0c0'):h<.14?H_('#5a5670'):OUT}}}
+ const slicks=S.slicks.concat(R&&now-R.t0>R.tD+2400?R.newSlicks:[]);for(const sl of slicks){const p=along(sOf(sl.m),0),seen=new Set();for(let a=-.75;a<=.75;a+=.03)for(let b=-.48;b<=.48;b+=.03){if((a/.75)**2+(b/.48)**2>1+Math.sin(a*9+sl.m)*.12)continue;const X=p.x+a*Math.cos(p.hd)-b*Math.sin(p.hd),Y=p.y+a*Math.sin(p.hd)+b*Math.cos(p.hd),[sx,sy]=proj(X,Y,p.z),i=(sy|0)*W+(sx|0);if(sx<0||sy<0||sx>=W||sy>=H||seen.has(i))continue;if(Math.abs(ZB[i]-(X+Y+p.z))<.15){seen.add(i);const r=Math.hypot(a/.75,b/.48),h=hash(sx|0,sy|0);FB[i]=r>.86?H_('#1a1420'):(r>.55&&r<.66&&h<.5)?H_(['#9a7bff','#4ee0c0','#ffd36b'][(sx|0)%3]):(a<-.2&&b<-.05&&r<.45)?H_('#6a5d7c'):h<.06?H_('#3b3150'):H_('#2a2235')}}}
  // poses
  const poses=S.cars.map((c,i)=>{const p=along(sArr[i],LN[i]),f=fx[i]||{};let th=p.hd,z=p.z,x=p.x,y=p.y;
   if(f.spin){const k=(now-f.spin)/850;if(k<1)th+=(1-(1-k)**3)*Math.PI*4;else f.spin=0}
@@ -1342,9 +1343,12 @@ function render(ctx,VW,VH,now,dt,prevPos){const t=now/1000;if(!MAP||!S)return;co
  S.cars.forEach((c,i)=>{const f=fx[i];if(!f||!f.say)return;const k=(now-f.say.t0)/1900;if(k>=1){f.say=null;return}const p=poses[i],[sx,sy]=proj(p.x,p.y,p.z+1.1),txt=norm(f.say.t).slice(0,18),w=textW(txt,1)+8,x=Math.round(sx-w/2),y=Math.round(sy-30);
   rectFB(x-1,y-1,w+2,11,OUT);rectFB(x,y,w,9,WHT);drawText(txt,x+4,y+2,OUT,1);rectFB(Math.round(sx)-1,y+10,3,2,OUT);rectFB(Math.round(sx),y+12,1,2,OUT)});
  // floaters
- floats=floats.filter(fl=>{const k=(now-fl.t0)/1400;if(k>=1)return false;const p=poses[fl.car];if(!p)return false;const[sx,sy]=proj(p.x,p.y,p.z+1.1),pop=k<.08?1:2,yy=Math.round(sy-30-fl.dy-k*12);
-  if(fl.icon&&ICONS[fl.icon]){const sc=pop,w=11*sc+6;rectFB(Math.round(sx-w/2)-1,yy-11*sc-5,w+2,11*sc+6,OUT);rectFB(Math.round(sx-w/2),yy-11*sc-4,w,11*sc+4,H_('#fffaf0'));drawIcon(fl.icon,Math.round(sx-w/2)+3,yy-11*sc-2,sc)}
-  const sc=fl.big?pop:1,w=textW(fl.text,sc),jx=k<.2?((Math.random()*3)|0)-1:0;drawText(fl.text,Math.round(sx-w/2)+jx,yy+(fl.icon?4:-6),H_(fl.c||'#ffffff'),sc,OUT);return true});
+ floats=floats.filter(fl=>(now-fl.t0)<1400&&poses[fl.car]);const placed=[];
+ for(const fl of floats.slice().sort((u,v)=>u.t0-v.t0)){const k=(now-fl.t0)/1400,p=poses[fl.car],[sx,sy]=proj(p.x,p.y,p.z+1.1),pop=k<.08?1:2,sc=fl.big?pop:1,tw=textW(fl.text,sc),iw=fl.icon&&ICONS[fl.icon]?11*pop+6:0,ih=iw?11*pop+6:0,w=Math.max(tw,iw)+4,h=ih+(fl.icon?6+5*sc:5*sc+2);
+  let yy=Math.round(sy-30-k*12),x0=sx-w/2;for(let tries=0;tries<12;tries++){const top=yy-(iw?ih:5*sc+8),hit=placed.find(q=>x0<q.x1&&x0+w>q.x0&&top<q.y1&&yy+(fl.icon?4+5*sc:0)>q.y0);if(!hit)break;yy-=(yy+(fl.icon?4+5*sc:0))-hit.y0+2}
+  placed.push({x0,x1:x0+w,y0:yy-(iw?ih:5*sc+8),y1:yy+(fl.icon?4+5*sc:0)});
+  if(iw){const w2=iw;rectFB(Math.round(sx-w2/2)-1,yy-11*pop-5,w2+2,11*pop+6,OUT);rectFB(Math.round(sx-w2/2),yy-11*pop-4,w2,11*pop+4,H_('#fffaf0'));drawIcon(fl.icon,Math.round(sx-w2/2)+3,yy-11*pop-2,pop)}
+  const jx=k<.2?((Math.random()*3)|0)-1:0;drawText(fl.text,Math.round(sx-tw/2)+jx,yy+(fl.icon?4:-6),H_(fl.c||'#ffffff'),sc,OUT)}
  bx.putImageData(img,0,0);
  // camera + composite to the view
  const k0=Math.min(VW/(IB.x1-IB.x0+30),VH/(IB.y1-IB.y0+30)),tg=camTarget(VW,VH,k0,poses,now),lk=Math.min(1,dt*3.2);cam.x+=(tg.x-cam.x)*lk;cam.y+=(tg.y-cam.y)*lk;cam.z+=(tg.z-cam.z)*lk;
