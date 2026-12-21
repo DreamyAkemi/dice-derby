@@ -1124,15 +1124,15 @@ const MAPS=[
  {pal:'valley',props:'valley',start:[6,4],stand:{x:13,y:1,th:0},deck:{'4,3':HI,'4,4':HI,'4,5':HI},
   path(){const s=[];seg(s,1,4,8,4,GZ);seg(s,8,3,8,1,GZ);s.push([7,1,GZ],[6,1,GZ,MZ],[5,1,MZ,HI],[4,1,HI]);seg(s,4,2,4,5,HI);s.push([4,6,HI,MZ],[4,7,MZ,GZ],[4,8,GZ]);seg(s,3,8,1,8,GZ);seg(s,1,7,1,5,GZ);return s},
   cell(i,j){const k=i+','+j;if(['6,6','7,6','6,7','7,7','8,7','9,7'].includes(k))return{t:'w',z:.55};if((i===0&&j<=3)||(i===9&&j<=2))return{t:'g',z:2};return null}},
- {pal:'canyon',props:'canyon',start:[5,7],stand:{x:9,y:1,th:0},deck:{'1,4':GZ,'8,4':GZ},
-  path(){const s=[[1,1,GZ],[2,1,GZ],[3,1,GZ,MZ],[4,1,MZ,HI],[5,1,HI],[6,1,HI,MZ],[7,1,MZ,GZ],[8,1,GZ]];seg(s,8,2,8,7,GZ);seg(s,7,7,1,7,GZ);seg(s,1,6,1,2,GZ);return s},
-  cell(i,j){if(j===4)return{t:'w',z:-1.3};if(i>=3&&i<=6&&j>=5&&j<=6)return{t:'g',z:3};if(i===9&&j<=2)return{t:'g',z:3.5};if(i===0&&j<=2)return{t:'g',z:2};return null}},
- {pal:'frost',props:'frost',start:[5,8],stand:{x:8,y:1,th:0},deck:{},snow:1,
-  path(){const s=[];seg(s,1,1,4,1,GZ);s.push([5,1,GZ,MZ],[6,1,MZ,HI],[7,1,HI],[8,1,HI],[8,2,HI],[8,3,HI,MZ],[8,4,MZ,GZ]);seg(s,8,5,8,8,GZ);seg(s,7,8,1,8,GZ);seg(s,1,7,1,2,GZ);return s},
-  cell(i,j){if(i>=3&&i<=6&&j>=3&&j<=6)return{t:'i',z:.85};if(i===0&&j<=3)return{t:'g',z:3};if(i===9&&j<=3)return{t:'g',z:j<=2?4:3};return null}},
- {pal:'beach',props:'beach',start:[2,1],stand:{x:12,y:1,th:0},deck:{'8,5':GZ},
-  path(){const s=[];seg(s,1,1,8,1,GZ);seg(s,8,2,8,8,GZ);s.push([7,8,GZ],[6,8,GZ,MZ],[5,8,MZ,GZ]);seg(s,4,8,1,8,GZ);seg(s,1,7,1,2,GZ);return s},
-  cell(i,j){if((i>=3&&i<=6&&j>=3&&j<=6)||(j===5&&i>=7))return{t:'w',z:.55};return null}}];
+ {pal:'canyon',props:'canyon',start:[2,8],stand:{x:9,y:1,th:0},deck:{'1,4':GZ,'4,4':GZ,'6,4':GZ,'8,4':GZ},
+  path(){const s=[[1,1,GZ],[2,1,GZ],[3,1,GZ,MZ],[4,1,MZ,HI],[5,1,HI],[6,1,HI,MZ],[7,1,MZ,GZ]];seg(s,8,1,8,8,GZ);s.push([7,8,GZ]);seg(s,6,8,6,3,GZ);s.push([5,3,GZ]);seg(s,4,3,4,8,GZ);seg(s,3,8,1,8,GZ);seg(s,1,7,1,2,GZ);return s},
+  cell(i,j){if(j===4)return{t:'w',z:-1.3};if(j===3&&(i===2||i===3))return{t:'g',z:2.6};if(i===7&&j>=2&&j<=3)return{t:'g',z:2.2};if(i===9&&j<=2)return{t:'g',z:3.5};if(i===0&&j<=2)return{t:'g',z:2};return null}},
+ {pal:'frost',props:'frost',start:[6,8],stand:{x:7,y:1,th:0},deck:{},snow:1,
+  path(){const s=[[1,1,GZ],[2,1,GZ,MZ],[3,1,MZ,HI],[4,1,HI],[4,2,HI],[4,3,HI],[5,3,HI],[6,3,HI],[7,3,HI],[7,4,HI,MZ],[7,5,MZ,GZ],[7,6,GZ],[8,6,GZ]];seg(s,8,7,8,8,GZ);seg(s,7,8,5,8,GZ);s.push([5,7,GZ],[5,6,GZ]);seg(s,4,6,2,6,GZ);s.push([2,5,GZ],[2,4,GZ],[1,4,GZ],[1,3,GZ],[1,2,GZ]);return s},
+  cell(i,j){const k=i+','+j;if(['2,2','3,2','2,3','3,3','3,4','4,4','5,4','6,4','3,5','4,5','5,5','6,5','6,6','6,7','7,7'].includes(k))return{t:'i',z:.85};if((i>=7&&j<=1)||(i>=8&&j>=2&&j<=4))return{t:'g',z:i>=8&&j<=2?4:3};if(i<=1&&j>=6)return{t:'g',z:2};return null}},
+ {pal:'beach',props:'beach',start:[3,8],stand:{x:5.5,y:1,th:0},deck:{'8,6':GZ},
+  path(){const s=[];seg(s,1,1,4,1,GZ);seg(s,4,2,4,4,GZ);seg(s,5,4,8,4,GZ);seg(s,8,5,8,8,GZ);s.push([7,8,GZ],[6,8,GZ,MZ],[5,8,MZ,GZ]);seg(s,4,8,1,8,GZ);seg(s,1,7,1,2,GZ);return s},
+  cell(i,j){if((i>=2&&i<=3&&j>=2&&j<=7)||(i>=4&&i<=7&&j>=5&&j<=7)||(j===6&&i>=8)||(i>=6&&j<=2))return{t:'w',z:.55};return null}}];
 let MAP=null,PAL=null,PATH=[],DECK=null,CELL=null,PX=[],PY=[],PZ=[],PLn=[],TOT=1,S0=0,IB=null,BOXES=[],LIGHTS=[];
 const isl=(i,j)=>i>=0&&j>=0&&i<N&&j<N&&(Math.abs(i-4.5)+Math.abs(j-4.5)<8.2);
 const key=(i,j)=>i+','+j;
