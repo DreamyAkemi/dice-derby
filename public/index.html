@@ -323,7 +323,7 @@ canvas#cv{width:100%;height:100%}
   <div class="cap" id="cap"></div>
   <ol class="mini" id="mini" aria-label="Standings"></ol>
   <div class="icard" id="icard" aria-live="polite"></div>
-  <div class="hud"><span id="hudR">Round 1</span><span id="hudE"></span><span id="hudL">Lap 1/3</span></div>
+  <div class="hud"><span id="hudR">Round 1</span><span id="hudE"></span><span id="hudL">Lap 1/2</span></div>
   <div class="ov on" id="ov"><div class="card box" id="card"><h2>Loading…</h2></div></div>
  </div>
  <section class="tray box" aria-label="Your dice">
@@ -354,12 +354,12 @@ canvas#cv{width:100%;height:100%}
 <script>
 {
 const $=id=>document.getElementById(id);
-const LAP=100,LAPS=3,GOAL=LAP*LAPS,TIME=60,INK='#1d1d1d';
+const LAP=100,LAPS=2,GOAL=LAP*LAPS,TIME=60,INK='#1d1d1d';
 const COMBOS=[['Five of a kind',25,'','all 5 match'],['Four of a kind',16,'','4 match'],['Straight',14,'','5 in a row'],['Full house',10,'bumps car ahead','3 + 2 match'],['Three of a kind',8,'drops oil','3 match'],['Two pair',6,'','2 + 2 match'],['Pair',3,'','2 match']];
-const BOX=[24,58,84];
+const BOX=[30,72];
 const ITEMS={
  load:{n:'Loaded Die',d:'Set one of your dice to any value.'},
- cool:{n:'Cool Reroll',d:'Reroll your unheld dice now. No hazard, no reroll used.'},
+ cool:{n:'Cool Reroll',d:'One extra throw this round, and it can\'t trigger a hazard.'},
  mush:{n:'Mushroom',d:'Roll a bonus die and add double its value.'},
  shield:{n:'Shield',d:'Blocks shells, freezes, magnets, lightning, bumps and oil this round.'},
  red:{n:'Red Shell',d:'The car just ahead of you loses 6.'},
@@ -415,7 +415,7 @@ let S,G,R=null,tick=null,deadline=0,parts=[],floats=[],projs=[],shakeA=0,flashA=
 
 function resetRace(T){T.round=1;T.phase='idle';T.slicks=[];T.fl=0;T.ev=randEvent();T.log=[`Race ${T.cup}: ${THEMES[T.cup-1].n}`];T.cars.forEach(c=>{c.pos=0;c.item=null;c.streak=0;c.lastHand=''})}
 let MY=-1;const DUMMY={dice:[1,1,1,1,1],held:[0,0,0,0,0],frz:[0,0,0,0,0],rolls:0,locked:1,fire:[],pos:0,type:'buggy',c:'#ccc',n:'',lane:0};
-const me=()=>S&&S.cars[MY]||DUMMY;
+const me=()=>S&&S.cars[MY]||DUMMY;const MAXR=c=>3+(c.xr|0);
 const d6=()=>1+Math.floor(Math.random()*6);
 const sum=d=>d.reduce((a,b)=>a+b,0);
 
@@ -463,7 +463,7 @@ function targetFor(c,t){
  return ah.length?ah[0].j:o.sort((a,b)=>b.g-a.g)[0].j;
 }
 function useItem(c,it){
- if(it=='cool'){if(c.me)TRAY.throwAuto(true);else roll(c,true)}
+ if(it=='cool'){if(c.me){c.xr=(c.xr|0)+1;c.cool=1;toast('EXTRA SAFE THROW!')}else roll(c,true)}
  else if(it=='mush')c.mush=d6();
  else if(it=='shield')c.shield=1;
  else if(it=='light')c.fire.push({t:'light'});
@@ -496,7 +496,7 @@ function intro(k){const E=EVENTS[S.ev];
  else showBanner('ROUND '+S.round,'#ffcf2e')}
 function startRound(){
  S.phase='roll';S.ui=null;S.uiDie=-1;S.rolling=0;S.done=0;
- for(const c of S.cars){c.dice=[1,1,1,1,1];c.held=[0,0,0,0,0];c.frz=[0,0,0,0,0];c.rolls=0;c.spin=0;c.locked=0;c.haz='';c.mush=0;c.fire=[];c.used='';c.shield=0;c.hand=null;if(c.item===undefined)c.item=null}
+ for(const c of S.cars){c.dice=[1,1,1,1,1];c.held=[0,0,0,0,0];c.frz=[0,0,0,0,0];c.rolls=0;c.xr=0;c.cool=0;c.spin=0;c.locked=0;c.haz='';c.mush=0;c.fire=[];c.used='';c.shield=0;c.hand=null;if(c.item===undefined)c.item=null}
  const lead=Math.max(...S.cars.map(c=>c.pos));
  const lapNow=Math.min(LAPS-1,Math.floor(lead/LAP));if(lapNow>(S.fl|0)){S.fl=lapNow;S.ev=randEvent(S.ev);intro(lapNow==LAPS-1?'final':'lap')}else intro(S.round==1?'start':'round');
  if(S.ev=='frenzy'){const ord=[...S.cars].sort((a,b)=>b.pos-a.pos);S.cars.forEach(c=>{if(!c.item)c.item=pickItem(ord.indexOf(c))})}
@@ -514,10 +514,11 @@ function timer(){
  if(NET.host)hostTick();
 }
 function lockIn(){if(!S||S.phase!='roll'||S.rolling||S.done||MY<0||!me().rolls)return;S.done=1;S.ui=null;S.uiDie=-1;TRAY.mark(-1);SND.tock();sendSub();renderAll();if(NET.host)hostTick()}
-function throwable(){const c=me();if(!S||MY<0||S.phase!='roll'||S.rolling||S.done||S.ui||c.locked||c.rolls>=3)return null;const a=[0,1,2,3,4].filter(i=>!c.held[i]&&!c.frz[i]);return a.length?a:null}
+function throwable(){const c=me();if(!S||MY<0||S.phase!='roll'||S.rolling||S.done||S.ui||c.locked||c.rolls>=MAXR(c))return null;const a=[0,1,2,3,4].filter(i=>!c.held[i]&&!c.frz[i]);return a.length?a:null}
 function onThrowStart(safe){const c=me();if(!safe)c.rolls++;S.rolling=1;SND.whoosh();renderAll()}
 function onThrown(idx,vals,safe){
  const c=me();idx.forEach((i,k)=>c.dice[i]=vals[k]);S.rolling=0;
+ if(c.cool&&!safe){c.cool=0;safe=true}
  if(!safe&&hazard(c)){toast(c.haz.toUpperCase()+'!');SND.bad();
   if(c.haz=='Flat tire')c.frz.forEach((f,i)=>{if(f){TRAY.setFace(i,1);TRAY.place(i,'rail')}})}
  else{const h=evalHand(c.dice);if(h.b>=8){toast(h.n.toUpperCase()+'!');SND.combo(h.b>=14?3:h.b>=10?2:1)}else if(h.b)SND.combo(0)}
@@ -542,7 +543,7 @@ function coachData(c){
  const sim=(keep,N)=>{const free=[0,1,2,3,4].filter(i=>!keep[i]&&!c.frz[i]);if(!free.length)return null;let t=0,sd=12345;const odds={},rnd=()=>1+Math.floor(((sd=(sd*16807)%2147483647)/2147483647)*6);
   for(let n=0;n<N;n++){const d=c.dice.slice();for(const i of free)d[i]=rnd();t+=base(d);const h=evalHand(d).n;odds[h]=(odds[h]||0)+1}
   for(const k in odds)odds[k]/=N;return{ev:t/N*hf,odds,free:free.length,keep}};
- const now=c.rolls?base(c.dice):0,canGo=c.rolls<3&&!c.locked;let best=null;
+ const now=c.rolls?base(c.dice):0,canGo=c.rolls<MAXR(c)&&!c.locked;let best=null;
  if(coachData.bk===bk)best=coachData.best;else if(c.rolls>0&&canGo){const seen=new Set();for(let m=0;m<32;m++){const keep=[0,1,2,3,4].map(i=>c.frz[i]?1:(m>>i)&1),sig=c.dice.filter((v,i)=>keep[i]).sort().join('');if(seen.has(sig))continue;seen.add(sig);
   const r=sim(keep,500);if(r&&(!best||r.ev>best.ev+.05||(Math.abs(r.ev-best.ev)<=.05&&r.free<best.free)))best=r}}
  coachData.bk=bk;coachData.best=best;
@@ -558,7 +559,7 @@ function renderCoach(c){
  else if(S.rolling)t='Rolling…';
  else if(S.done)t='<b>Locked in.</b> Waiting for the other drivers…';
  else if(!c.rolls){const o=D.cur?D.cur.odds:{},any=1-(o['No combo']||0);t=`<b>Throw all five dice.</b> Your first throw can't trigger a hazard.<small>${pct(any)} chance of at least a pair · ${pct((o['Full house']||0)+(o['Straight']||0)+(o['Four of a kind']||0)+(o['Five of a kind']||0))} chance of a big combo</small>`}
- else if(c.locked||c.rolls>=3){t='<b>No throws left: lock in!</b>';el.classList.add('go')}
+ else if(c.locked||c.rolls>=MAXR(c)){t='<b>No throws left: lock in!</b>';el.classList.add('go')}
  else if(!D.best||D.best.ev<=D.now+.6){t=`<b>Lock in!</b> A rethrow would average about ${Math.max(2,Math.round(tot+(D.best?D.best.ev:0)-D.now))}, worse than your ${tot}.`;el.classList.add('go')}
  else{const kv=c.dice.filter((v,i)=>D.best.keep[i]&&!c.frz[i]).sort((a,b)=>b-a),gain=Math.round(tot+D.best.ev-D.now),bt=better(D.best.odds,h).slice(0,2);
   t=`<b>${kv.length?'Keep '+kv.join(' · ')+', rethrow '+D.best.free:'Rethrow all '+D.best.free}.</b> Averages about ${gain} vs ${tot} now.<small>${bt.length?bt.map(([n,p])=>`${n} ${pct(p)}`).join(' · '):'Mostly a safer total'}${D.pr?` · ${pct(D.pr)} hazard risk`:''}</small>`;
@@ -567,7 +568,7 @@ function renderCoach(c){
   else if(c.held.some(Boolean)&&D.cur){const ug=Math.round(tot+D.cur.ev-D.now);t+=`<small>Your current pick averages about ${ug}.</small>`;tb.hidden=false}else tb.hidden=false}
  $('tip').innerHTML=t;
 }
-function applyTip(){const c=me();if(MY<0||S.phase!='roll'||S.rolling||S.done||!c.rolls||c.locked||c.rolls>=3)return;const D=coachData(c);if(!D.best)return;
+function applyTip(){const c=me();if(MY<0||S.phase!='roll'||S.rolling||S.done||!c.rolls||c.locked||c.rolls>=MAXR(c))return;const D=coachData(c);if(!D.best)return;
  c.held=D.best.keep.map((k,i)=>c.frz[i]?0:k?1:0);c.held.forEach((h,i)=>{if(!c.frz[i])TRAY.place(i,h?'rail':'tray')});SND.tock();renderDice()}
 function renderStrip(c){
  const D=MY>=0&&S.phase=='roll'&&!S.rolling&&!S.done?coachData(c):null,h=MY>=0&&c.rolls?evalHand(c.dice):null,odds=D&&D.cur?D.cur.odds:null;
@@ -585,9 +586,9 @@ function setCap(t,c){const e=$('cap');e.innerHTML=t;e.style.setProperty('--cc',c
 function toast(t){const e=$('toast');e.textContent=t;e.classList.remove('go');void e.offsetWidth;e.classList.add('go')}
 function dieClick(i){const c=me();if(!S||MY<0||S.phase!='roll'||S.rolling||S.done||c.frz[i])return;
  if(S.ui=='load'){S.uiDie=i;TRAY.mark(i);renderDice();return}
- if(!c.rolls||c.locked||c.rolls>=3)return;
+ if(!c.rolls||c.locked||c.rolls>=MAXR(c))return;
  c.held[i]=c.held[i]?0:1;TRAY.place(i,c.held[i]?'rail':'tray');SND.tock();renderDice()}
-function holdBest(){const c=me();if(!S||MY<0||S.phase!='roll'||S.rolling||S.done||!c.rolls||c.locked||c.rolls>=3)return;
+function holdBest(){const c=me();if(!S||MY<0||S.phase!='roll'||S.rolling||S.done||!c.rolls||c.locked||c.rolls>=MAXR(c))return;
  if(evalHand(c.dice).b>=10)c.held=[1,1,1,1,1];else botHold(c);
  c.frz.forEach((f,i)=>{if(f)c.held[i]=0});c.held.forEach((h,i)=>{if(!c.frz[i])TRAY.place(i,h?'rail':'tray')});SND.tock();renderDice()}
 
@@ -650,7 +651,7 @@ function resolve(){
  const slots=ev.filter(e=>e.k!='zap');
  trackStats(start,end,ev,drive);
  R={start,end,raw,cur:raw.slice(),ev,slots,drive,newSlicks,t0:performance.now()};R.steps=buildSteps();
- R.tA=1400;R.tD=R.tA+(R.steps.length?R.steps.length*STEP+400:0);R.tE=R.tD+2400+500;
+ R.tA=1400;R.tD=R.tA+(R.steps.length?R.stepTot+400:0);R.tE=R.tD+2400+500;
  renderAll();renderReveal();TRAY.sync();setCap('Hands <b>revealed</b>!');
 }
 function applyR(T,Q){
@@ -735,7 +736,7 @@ function hostResolve(){
 }
 function clientRoundStart(g,prevFl){
  S.phase='roll';S.ui=null;S.uiDie=-1;S.rolling=0;S.done=0;
- for(const c of S.cars){c.dice=[1,1,1,1,1];c.held=[0,0,0,0,0];c.frz=[0,0,0,0,0];c.rolls=0;c.spin=0;c.locked=0;c.haz='';c.mush=0;c.fire=[];c.used='';c.shield=0;c.hand=null}
+ for(const c of S.cars){c.dice=[1,1,1,1,1];c.held=[0,0,0,0,0];c.frz=[0,0,0,0,0];c.rolls=0;c.xr=0;c.cool=0;c.spin=0;c.locked=0;c.haz='';c.mush=0;c.fire=[];c.used='';c.shield=0;c.hand=null}
  intro((g.fl|0)>(prevFl|0)?((g.fl|0)>=LAPS-1?'final':'lap'):g.rd==1?'start':'round');
  if(MY>=0)TRAY.newRound();deadline=Date.now()+(g.dl||TIME*1000);clearInterval(tick);tick=setInterval(timer,250);S.log.unshift(`— Round ${S.round} —`);
 }
@@ -934,7 +935,7 @@ function renderDice(){
  if(MY<0){$('hand').textContent=running()?'Spectating':'Join the lobby to race';$('calc').innerHTML='';$('risk').textContent=running()&&NET.joined?'You get a seat when the next cup starts, if one is free.':'';
   ['rollB','lockB','sugB','useB'].forEach(id=>$(id).disabled=true);$('hint').textContent='';$('throws').textContent=running()?'Watching':'Lobby';S.pv=null;S.combo=[];
   $('ladder').innerHTML=COMBOS.map(([n,b,fx,ds])=>`<div><span><b>${n}</b> · ${ds}${fx?' · '+fx:''}</span><em></em><span>+${b}</span></div>`).join('');$('slot').innerHTML='';$('slot').className='slot';$('iname').textContent='No item';$('idesc').textContent='';$('picker').className='picker';renderStrip(me());return}
- const c=me(),busy=S.rolling,dn=S.done,can=S.phase=='roll'&&!c.locked&&c.rolls<3&&!busy&&!S.ui&&!dn,ld=S.phase=='roll'&&S.ui=='load'&&!dn,keep=S.phase=='roll'&&!busy&&!dn&&c.rolls>0&&!c.locked&&c.rolls<3;
+ const c=me(),busy=S.rolling,dn=S.done,can=S.phase=='roll'&&!c.locked&&c.rolls<MAXR(c)&&!busy&&!S.ui&&!dn,ld=S.phase=='roll'&&S.ui=='load'&&!dn,keep=S.phase=='roll'&&!busy&&!dn&&c.rolls>0&&!c.locked&&c.rolls<MAXR(c);
  if(document.body.classList.contains('nogl'))$('dice').innerHTML=(c.dice||[1,1,1,1,1]).map((v,i)=>{
   const f=c.frz&&c.frz[i],h=c.held&&c.held[i];
   return `<button class="die${h?' h':''}${f?' f':''}${ld&&S.uiDie==i?' s':''}" data-i="${i}" ${(ld||keep)&&!f?'':'disabled'} aria-label="Die ${i+1}: ${v}${h?', kept':''}">${[...Array(9)].map((_,k)=>`<i class="${c.rolls&&PIPS[v].includes(k)?'p':''}"></i>`).join('')}</button>`}).join('');
@@ -954,16 +955,16 @@ function renderDice(){
  $('idesc').textContent=it?it.d:c.used?(c.mush?`Bonus die ${c.mush} → +${2*c.mush}`:c.shield?'Shield is up this round.':'Hits when the cars drive.'):'Drive through ? boxes to grab one.';
  const tg=it&&TARGETED.test(c.item)&&S.phase=='roll'?S.cars[targetFor(c,c.item)].n:'';
  $('useB').textContent=tg?'Use → '+tg:'Use';
- $('useB').disabled=!(it&&S.phase=='roll'&&!ld&&!busy&&!dn&&(c.rolls>0||!/load|cool/.test(c.item)));
+ $('useB').disabled=!(it&&S.phase=='roll'&&!ld&&!busy&&!dn&&(c.rolls>0||!/load|cool/.test(c.item))&&!(c.item=='cool'&&c.locked));
  $('picker').className='picker'+(ld&&S.uiDie>=0?' on':'');
  $('picker').innerHTML=[1,2,3,4,5,6].map(v=>`<button class="btn" data-v="${v}" aria-label="Set die to ${v}">${v}</button>`).join('')+'<button class="btn" data-v="0">Cancel</button>';
  const nThrow=[0,1,2,3,4].filter(i=>!(c.held||[])[i]&&!(c.frz||[])[i]).length;
  $('rollB').disabled=!can||!nThrow;$('lockB').disabled=S.phase!='roll'||busy||dn||!c.rolls;$('lockB').textContent=dn?'Locked ✓':'Lock in';
  $('rollB').textContent=!c.rolls?'Throw!':`Rethrow ${nThrow}`;
- const left=S.phase=='roll'?Math.max(0,3-(c.rolls||0)):3;$('throws').textContent=`${left} throw${left==1?'':'s'} left`;
- $('hint').textContent=S.phase!='roll'||busy?'':dn?'Locked in! Waiting for the other drivers…':ld?(S.uiDie<0?'Tap the die you want to load':'Pick its new value below'):!c.rolls?'Drag across the tray and let go to throw!':c.locked?'Overheated! Lock in.':c.rolls<3?(nThrow?'Tap dice to keep them, then throw the rest':'All kept. Lock in!'):'Out of throws. Lock in!';
+ const left=S.phase=='roll'?Math.max(0,MAXR(c)-(c.rolls||0)):3;$('throws').textContent=`${left} throw${left==1?'':'s'} left`;
+ $('hint').textContent=S.phase!='roll'||busy?'':dn?'Locked in! Waiting for the other drivers…':ld?(S.uiDie<0?'Tap the die you want to load':'Pick its new value below'):!c.rolls?'Drag across the tray and let go to throw!':c.locked?'Overheated! Lock in.':c.rolls<MAXR(c)?(nThrow?'Tap dice to keep them, then throw the rest':'All kept. Lock in!'):'Out of throws. Lock in!';
  renderCoach(c);renderStrip(c);
- $('risk').innerHTML=ld?'':S.phase=='move'?'Watch the track!':S.phase!='roll'?'':c.haz?`<b>${c.haz}!</b>${c.locked?' Your dice are locked.':''}`:c.rolls&&c.rolls<3?`Next throw: <b>${Math.round(risk(c,c.rolls)*100)}%</b> hazard chance`:c.rolls?'':'First throw is always safe.';
+ $('risk').innerHTML=ld?'':S.phase=='move'?'Watch the track!':S.phase!='roll'?'':c.haz?`<b>${c.haz}!</b>${c.locked?' Your dice are locked.':''}`:c.rolls&&c.rolls<MAXR(c)?(c.cool?'Next throw: <b>no hazard</b> (Cool Reroll)':`Next throw: <b>${Math.round(risk(c,c.rolls)*100)}%</b> hazard chance`):c.rolls?'':'First throw is always safe.';
 }
 function renderBots(){
  const big=S.cars.length>4;$('bots').innerHTML=S.phase=='roll'?S.cars.map((b,i)=>{if(i===MY)return'';const ok=NET.host?carDone(i):b.lk;return `<span class="${ok?'ok':''}" style="--c:${b.c}" title="${ok?'locked in':'rolling'}">${esc(b.n)}${big?(ok?' ✓':' …'):`: ${ok?'locked in':'rolling…'}`}</span>`}).join(''):'';
@@ -1133,7 +1134,7 @@ function hitCar(i,d,kind){
  if(kind!='zap')spinCar(i);else fx[i].zap=performance.now();
  shakeA=Math.max(shakeA,kind=='blue'?14:7);
 }
-const STEP=1650,SELF=new Set(['load','cool','mush','shield']);
+const STEP=1400,STEP_SELF=900,SELF=new Set(['load','cool','mush','shield']);
 const itemKey=n=>Object.keys(ITEMS).find(k=>ITEMS[k].n===n);
 // stats per car: 0 wins,1 podiums,2 distance,3 best move,4 big combos,5 items used,6 hits landed,7 damage dealt,8 damage taken,9 mishaps
 function ensureStats(){if(!Array.isArray(S.stats)||S.stats.length!==S.cars.length)S.stats=S.cars.map(()=>zeros(10))}
@@ -1141,12 +1142,12 @@ function trackStats(start,end,ev,drive){ensureStats();const st=S.stats;
  S.cars.forEach((c,i)=>{const m=Math.max(0,Math.round(end[i]-start[i]));st[i][2]+=m;st[i][3]=Math.max(st[i][3],m);if(c.hand&&c.hand.b>=10)st[i][4]++;if(c.used)st[i][5]++;if(c.haz)st[i][9]++});
  ev.forEach(e=>{if(e.blk||e.t==null||e.f==null||e.k=='light')return;st[e.f][6]++;st[e.f][7]+=e.d|0;st[e.t][8]+=e.d|0});
  drive.forEach(e=>{if(e.k=='oil'&&!e.blk){st[e.car][9]++;st[e.car][8]+=e.d|0}})}
-function buildSteps(){const st=[];S.cars.forEach((c,i)=>{const k=itemKey(c.used);if(k&&SELF.has(k))st.push({self:1,k,f:i})});R.slots.forEach(e=>st.push(e));return st}
+function buildSteps(){const st=[];S.cars.forEach((c,i)=>{const k=itemKey(c.used);if(k&&SELF.has(k))st.push({self:1,k,f:i})});R.slots.forEach(e=>st.push(e));let t=0;st.forEach(e=>{e.at=t;t+=e.self?STEP_SELF:STEP});R.stepTot=t;return st}
 const chipN=i=>`<i style="background:${S.cars[i].c}"></i>${esc(S.cars[i].n)}${S.cars[i].me?' (you)':''}`;
 function showStep(e){const el=$('icard');if(!el)return;if(!e){el.classList.remove('on');return}
  const c=S.cars[e.f],k=e.self?e.k:e.k=='zap'?'light':e.k,nm=e.k=='bump'?'Full house bump':ITEMS[k]?ITEMS[k].n:k;
  let who,fx2;
- if(e.self){who=chipN(e.f);fx2={mush:`bonus die ${c.mush||'?'}: <b>+${2*(c.mush||0)}</b>`,shield:'blocks attacks this round',load:'sets one die to any value',cool:'free reroll, no hazard'}[k]}
+ if(e.self){who=chipN(e.f);fx2={mush:`bonus die ${c.mush||'?'}: <b>+${2*(c.mush||0)}</b>`,shield:'blocks attacks this round',load:'sets one die to any value',cool:'one extra throw, no hazard'}[k]}
  else if(e.k=='light'){who=`${chipN(e.f)} <span class="ar">→</span> everyone`;fx2='every other car loses <b>30%</b> of its move'}
  else{who=`${chipN(e.f)} <span class="ar">→</span> ${chipN(e.t)}`;fx2=e.blk?'<b>blocked by a shield!</b>':{red:`<b>−${e.d}</b>`,blue:`<b>−${e.d}</b> to the leader`,bump:`<b>−${e.d}</b>`,frz:'best die becomes a <b>1</b>',steal:'swaps its lowest die for their best'}[e.k]||''}
  const n=R.steps.indexOf(e)+1;
@@ -1203,8 +1204,8 @@ function direct(now){
   if(c.streak>=2)floater(i,'STREAK x'+c.streak+'!','#ff4fae',1);
   if(c.goldie)floater(i,'GOLDEN DIE!','#ffcf2e');
   if(c.hand.b>=14){maybeSay(i,['Yes!','Boom!','Too easy!'],.6);SND.cheer(1.4)}}});
- R.steps.forEach((e,n)=>{if(!e.s&&t>=R.tA+n*STEP){e.s=1;R.cs=e;showStep(e);if(e.self)selfFx(e);else launch(e)}});
- if(R.cs&&t>=R.tA+R.steps.length*STEP){R.cs=null;showStep(null)}
+ R.steps.forEach((e,n)=>{if(!e.s&&t>=R.tA+e.at){e.s=1;R.cs=e;showStep(e);if(e.self)selfFx(e);else launch(e)}});
+ if(R.cs&&t>=R.tA+R.stepTot){R.cs=null;showStep(null)}
  if(t>=R.tD&&!R.go){R.go=1;SND.engine(2.4);showStep(null);setCap(R.steps.length?'And they <b>drive</b>!':'Everyone <b>drives</b>!');S.cars.forEach((c,i)=>{if(c.spin){spinCar(i);floater(i,'SPIN OUT','#ff8a3d')}if(c.mush){SND.mush();floater(i,'MUSHROOM +'+2*c.mush,'#7ee06a',1)}})}
  R.drive.forEach(e=>{if(e.s||CUR[e.car]<e.at)return;e.s=1;const q=carXY(e.car,CUR[e.car]);
   if(e.k=='box'){SND.chime();setCap(`${NM(e.car)} ${VB(e.car,'grabs','grab')} a <b>${ITEMS[e.item].n}</b>!`,'#ff7cc4');burst(q.x,q.y,['#ffcf2e','#ff4fae','#3ec6ff','#fff'],24,170,{sq:1});fx[e.car].pop={k:e.item,t0:now};floater(e.car,ITEMS[e.item].n,'#fff')}
@@ -1446,7 +1447,9 @@ function drawLabel(c,i,p,now){
 }
 
 /* ---------- sound ---------- */
-const SND={ctx:null,on:true,last:0,
+const SND={ctx:null,on:true,last:0,quiet:0,
+ mute(){return document.hidden||performance.now()<this.quiet},
+ wake(){const c=this.ctx;if(c&&this.on&&c.state!=='running'&&c.state!=='closed')c.resume().catch(()=>{})},
  init(){if(this.ctx||!this.on)return;try{const c=this.ctx=new(window.AudioContext||window.webkitAudioContext)();
   this.comp=c.createDynamicsCompressor();this.comp.threshold.value=-16;this.comp.ratio.value=5;this.comp.connect(c.destination);
   this.master=c.createGain();this.master.gain.value=.95;this.master.connect(this.comp);
@@ -1454,8 +1457,8 @@ const SND={ctx:null,on:true,last:0,
   this.rev=c.createConvolver();this.rev.buffer=ir;this.revIn=c.createGain();this.revIn.gain.value=.28;this.revIn.connect(this.rev);this.rev.connect(this.master);
   const n=c.sampleRate,b=c.createBuffer(1,n,c.sampleRate),dd=b.getChannelData(0);for(let i=0;i<n;i++)dd[i]=Math.random()*2-1;this.noise=b}catch(e){this.ctx=null}},
  _g(o){const c=this.ctx,g=c.createGain(),t=c.currentTime+(o.t0||0);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(o.vol,t+(o.a||.004));g.gain.exponentialRampToValueAtTime(.0001,t+o.dur);g.connect(this.master);if(o.rev)g.connect(this.revIn);return{g,t}},
- n(o){const c=this.ctx;if(!c||!this.on)return;try{const{g,t}=this._g(o),s=c.createBufferSource(),f=c.createBiquadFilter();s.buffer=this.noise;f.type=o.type||'bandpass';f.frequency.setValueAtTime(o.f,t);if(o.f2)f.frequency.exponentialRampToValueAtTime(o.f2,t+o.dur);f.Q.value=o.q||1;s.connect(f).connect(g);s.start(t,Math.random()*.5,o.dur+.05)}catch(e){}},
- t(o){const c=this.ctx;if(!c||!this.on)return;try{const{g,t}=this._g(o),os=c.createOscillator();os.type=o.type||'sine';os.frequency.setValueAtTime(o.f,t);if(o.f2)os.frequency.exponentialRampToValueAtTime(o.f2,t+o.dur);if(o.det)os.detune.value=o.det;
+ n(o){const c=this.ctx;if(!c||!this.on||this.mute())return;try{const{g,t}=this._g(o),s=c.createBufferSource(),f=c.createBiquadFilter();s.buffer=this.noise;f.type=o.type||'bandpass';f.frequency.setValueAtTime(o.f,t);if(o.f2)f.frequency.exponentialRampToValueAtTime(o.f2,t+o.dur);f.Q.value=o.q||1;s.connect(f).connect(g);s.start(t,Math.random()*.5,o.dur+.05)}catch(e){}},
+ t(o){const c=this.ctx;if(!c||!this.on||this.mute())return;try{const{g,t}=this._g(o),os=c.createOscillator();os.type=o.type||'sine';os.frequency.setValueAtTime(o.f,t);if(o.f2)os.frequency.exponentialRampToValueAtTime(o.f2,t+o.dur);if(o.det)os.detune.value=o.det;
   let nd=os;if(o.lp){const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=o.lp;os.connect(f);nd=f}nd.connect(g);os.start(t);os.stop(t+o.dur+.05)}catch(e){}},
  clack(v){const n=performance.now();if(n-this.last<22)return;this.last=n;const k=Math.min(1,v/10);
   this.n({f:3800,type:'highpass',q:.7,vol:.4*k,dur:.03});this.t({f:950+Math.random()*900,f2:520,vol:.26*k,dur:.07,type:'triangle'});this.t({f:180+Math.random()*60,vol:.18*k,dur:.05})},
@@ -1643,6 +1646,9 @@ function tray3D(host){
   sync(){const c=me();dice.forEach((d,i)=>{if(topOf(d.m.quaternion).v!=c.dice[i])this.setFace(i,c.dice[i])})},
   mark(i){marked=i}};
 }
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(SND.ctx&&SND.ctx.state==='running')SND.ctx.suspend().catch(()=>{})}else{SND.quiet=performance.now()+500;SND.wake()}});
+addEventListener('focus',()=>SND.wake());addEventListener('pageshow',()=>SND.wake());
+['pointerdown','keydown','touchend'].forEach(ev=>addEventListener(ev,()=>{if(!SND.ctx)SND.init();SND.wake()},{capture:true,passive:true}));
 function boot(){
  S=fresh0();setMe();fx=S.cars.map(()=>({}));
  resize();new ResizeObserver(()=>{setHH();resize()}).observe($('trackbox'));
